@@ -1,0 +1,63 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# HuggingFace model cache (re-downloaded on demand)
+~/.cache/huggingface/
+.cache/
+
+# Environment variables
+.env
+.env.*
+
+# Docker volumes / data
+docker/data/
+docker/grafana-data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# Locust output
+*.csv
+locust_result*
+
+# Benchmark logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Model and experiment artefacts
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.pkl
+*.pickle
