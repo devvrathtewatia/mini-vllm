@@ -1,0 +1,20 @@
+# Direct dependency versions present in the environment when the test suite passed.
+# This is a tested-version reference, not a complete transitive lockfile.
+-r requirements-dev.txt
+
+fastapi==0.168.4
+uvicorn==0.58.0
+pydantic==2.14.4
+transformers==5.27.1
+torch==2.16.0
+prometheus-client==0.27.0
+locust==2.48.0
+requests==2.34.2
+aiohttp==3.14.5
+grpcio==1.86.1
+grpcio-tools==1.86.1
+psutil==7.2.2
+accelerate==1.16.0
+
+pytest==9.2.0
+httpx==0.29.0
