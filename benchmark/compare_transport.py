@@ -2,7 +2,12 @@
 benchmark/compare_transport.py
 Head-to-head HTTP vs gRPC latency and throughput comparison.
 Sends N concurrent requests to both endpoints with identical payloads
-and prints a side-by-side comparison.
+and prints a side-by-side comparison. If any request fails, the comparison is
+invalid and the exit code is 1.
+
+What this does not show: each server loads its own model, and generating text
+takes far longer than sending it, so a transport difference can be lost in model
+time. Percentiles use the nearest-rank method (see benchmark/stats.py).
 
 Usage:
     # Start the HTTP server first:
@@ -24,6 +29,9 @@ from pathlib import Path
 
 import aiohttp
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from benchmark.stats import format_ms, percentile
+
 # Try to import gRPC; if missing, warn but still run HTTP benchmark
 try:
     import grpc
@@ -43,6 +51,7 @@ PROMPT = "The future of distributed computing in data centers is"
 async def http_request(session: aiohttp.ClientSession, url: str, max_tokens: int) -> float:
     start = time.perf_counter()
     async with session.post(url, json={"prompt": PROMPT, "max_new_tokens": max_tokens}) as resp:
+        resp.raise_for_status()
         await resp.json()
     return (time.perf_counter() - start) * 1000  # ms
 
@@ -102,6 +111,11 @@ async def grpc_benchmark(grpc_address: str, concurrency: int, total: int, max_to
     return latencies
 
 
+def latency_reduction_pct(http_p50: float, grpc_p50: float) -> float:
+    """How much lower gRPC's latency is than HTTP's: positive means gRPC is faster."""
+    return (http_p50 - grpc_p50) / http_p50 * 100
+
+
 # ── Results Printer ────────────────────────────────────────────────────────────
 
 def print_results(label: str, latencies: list[float], total: int, elapsed: float):
@@ -110,8 +124,8 @@ def print_results(label: str, latencies: list[float], total: int, elapsed: float
         return
 
     p50 = statistics.median(latencies)
-    p95 = statistics.quantiles(latencies, n=20)[18]
-    throughput = total / elapsed
+    p95 = percentile(latencies, 95)
+    throughput = len(latencies) / elapsed
     print(f"\n{'─'*45}")
     print(f"  {label}")
     print(f"{'─'*45}")
@@ -119,7 +133,7 @@ def print_results(label: str, latencies: list[float], total: int, elapsed: float
     print(f"  Total Time:          {elapsed:.2f} s")
     print(f"  Throughput:          {throughput:.2f} req/s")
     print(f"  p50 Latency:         {p50:.2f} ms")
-    print(f"  p95 Latency:         {p95:.2f} ms")
+    print(f"  p95 Latency:         {format_ms(p95, 95)}")
     print(f"  Min Latency:         {min(latencies):.2f} ms")
     print(f"  Max Latency:         {max(latencies):.2f} ms")
 
@@ -154,18 +168,21 @@ async def main():
         print_results("gRPC (HTTP/2 + Protobuf)", grpc_lats, args.requests, grpc_elapsed)
 
         # ── Comparison ──
-        if http_lats and grpc_lats:
+        if len(http_lats) == len(grpc_lats) == args.requests:
             http_p50 = statistics.median(http_lats)
             grpc_p50 = statistics.median(grpc_lats)
-            savings = ((http_p50 - grpc_p50) / http_p50) * 100
+            savings = latency_reduction_pct(http_p50, grpc_p50)
             print(f"\n{'═'*45}")
             print(f"  Transport Overhead Comparison")
             print(f"{'═'*45}")
             print(f"  p50 latency reduction (gRPC vs HTTP): {savings:+.1f}%")
-            print(f"  (Negative means gRPC is faster; reflects binary serialization")
-            print(f"   and HTTP/2 multiplexing advantages at high concurrency)")
+            print(f"  (Positive means gRPC is faster; negative means HTTP is faster)")
+        else:
+            sys.exit("\nINVALID RUN: some requests failed, so the transports can't be compared.")
     else:
         print("\n[gRPC] Skipped — grpcio not available.")
+        if len(http_lats) != args.requests:
+            sys.exit("\nINVALID RUN: some HTTP requests failed.")
 
     print()
 

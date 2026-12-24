@@ -1,20 +1,17 @@
 # High-Performance LLM Inference System
 
-A production-ready LLM inference API demonstrating core ML systems engineering: **dynamic batching**, **KV-cache optimization**, and **Prometheus/Grafana observability** — all containerized with Docker.
+An LLM inference API demonstrating core ML systems engineering: **dynamic batching**, **KV-cache optimization**, and **Prometheus/Grafana observability** — all containerized with Docker.
 
-> **Benchmark Results** (gpt2, 50 concurrent, 500 requests, 30 tokens/request, CPU):
-> ```
-> Throughput:   1158.27 req/s   |   Token Rate: 34748.02 tokens/s
-> p50 Latency:  21.12 ms        |   p95 Latency: 265.93 ms
-> ```
+> **Benchmarks are being redone.** An earlier version of this README reported 1,158 requests/s. That figure was withdrawn: the benchmark script did not check HTTP status codes, so failed requests counted as successes.
 
 ---
 
 ## Key Features
 
-- ✅ **Dynamic Batching Scheduler** — async queue groups up to 8 requests per 20ms window, boosting GPU/CPU utilization
-- ✅ **KV-Cache Optimization** — manual token-generation loop using `past_key_values` to skip prompt recomputation each decode step (O(1) per token vs O(N²))
-- ✅ **Prometheus Metrics** — tracks `request_count`, `token_count`, and `latency` histograms (p50/p90/p95)
+- ✅ **Dynamic Batching Scheduler** — async queue groups up to 8 requests per 20ms window; each request keeps its own token limit
+- ✅ **Backpressure** — the queue holds up to 128 waiting requests (`MAX_QUEUE_SIZE`); beyond that the API returns 503 with `Retry-After`
+- ✅ **KV-Cache Optimization** — manual token-generation loop using `past_key_values` so each decode step processes one new token instead of the whole sequence
+- ✅ **Prometheus Metrics** — tracks request, error and generated-token counts, and `latency` histograms (p50/p90/p95)
 - ✅ **Grafana Dashboard** — live time-series panels for throughput, latency percentiles, and request rates
 - ✅ **Docker Compose** — one command to bring up API server + Prometheus + Grafana
 - ✅ **Locust Load Testing** — simulates 100+ concurrent users across `/generate` and `/batch_generate`
@@ -29,7 +26,7 @@ A production-ready LLM inference API demonstrating core ML systems engineering: 
                ▼
          FastAPI Gateway          ← /generate, /batch_generate, /health, /metrics
                │
-       Async Request Queue        ← asyncio.Queue (max queue size, backpressure)
+       Async Request Queue        ← asyncio.Queue (max 128 waiting, then 503)
                │
        Dynamic Batch Builder      ← waits 20ms or max_batch_size=8
                │
@@ -119,7 +116,7 @@ docker-compose -f docker/docker-compose.yml up --build -d
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 (admin / admin) |
 
-> In Grafana: **Dashboards → LLM Inference System** (auto-provisioned on first run)
+> In Grafana, add Prometheus (`http://prometheus:9090`) as a data source, then import `monitoring/grafana_dashboard.json`.
 
 ```bash
 # Stop everything
@@ -152,13 +149,27 @@ curl -X POST http://localhost:8000/batch_generate \
 
 ---
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt    # requirements-tested.txt lists the exact versions tested
+pytest                                  # downloads gpt2 on first run
+MODEL_NAME=/path/to/gpt2 pytest         # or use a local copy
+```
+
+---
+
 ## Benchmarking
 
 ```bash
 # Standard latency + throughput benchmark
 python benchmark/benchmark.py --concurrency 10 --requests 100 --max_tokens 30
 
+# Overload test: full-queue rejections are counted as a result
+python benchmark/benchmark.py --concurrency 200 --requests 400 --max_tokens 30 --overload
 ```
+
+In a standard run, any failed request makes the run invalid and no throughput is reported. Percentiles use the nearest-rank method, and p95 needs at least 20 successful requests.
 
 ```bash
 # Run Locust load test (100 users, 10 spawn/s, 1 minute)
@@ -175,16 +186,17 @@ python benchmark/benchmark.py --concurrency 10 --requests 100 --max_tokens 30
 Instead of processing each HTTP request immediately (which wastes compute on small inputs), incoming requests are placed on an `asyncio.Queue`. A background worker collects them for up to **20 ms** or until **8 requests** accumulate, then runs a single batched model forward pass and fans results back to each request's `Future`.
 
 ### KV-Cache Optimization
-Standard `.generate()` re-processes the entire prompt+history at every decode step (O(N²) attention cost). This system implements a manual decode loop:
+Without a cache, every decode step re-processes the entire prompt and history. This system implements its own decode loop on top of the Hugging Face cache object:
 1. **Prefill phase** — process full prompt once, save `past_key_values`
-2. **Decode phase** — pass only the newest token + cached KVs each step → O(1) attention overhead per token
+2. **Decode phase** — pass only the newest token + cached KVs each step. The new token still attends to every cached position, so attention cost per token grows with context length; the saving is in not recomputing earlier keys and values
 
-This mirrors the core optimization in vLLM and TensorRT-LLM.
+Hugging Face `.generate()` also caches by default.
 
 ### Observability
-Three Prometheus counters/histograms are exposed:
+These Prometheus metrics are exposed:
 - `inference_requests_total` — total request count
-- `inference_tokens_generated_total` — total tokens output
+- `inference_request_errors_total` — failed calls by reason (`invalid`, `queue_full`, `shutting_down`, `disconnected`, `internal`)
+- `inference_tokens_generated_total` — total tokens generated, counted from token IDs
 - `inference_request_latency_seconds` — histogram with buckets at 0.1s → 50s
 
 ---
@@ -230,9 +242,16 @@ curl -X POST http://localhost:8080/generate \
      -H "Content-Type: application/json" \
      -d '{"prompt": "Distributed inference means", "max_new_tokens": 30}'
 
-# View per-worker stats
+# View per-worker stats, including timeouts
 curl http://localhost:8080/stats
+
+# 200 if the router can serve requests, 503 before the first health check or if no worker is healthy
+curl http://localhost:8080/ready
 ```
+
+If any process fails to start, the launcher stops the others and exits with code 1. It waits up to 300 seconds for each worker to be healthy and for the router to be ready, because the first run downloads the model; change this with `--startup-timeout`.
+
+Failed requests are not retried. A worker that can't be reached gets no more requests until it passes a health check. A request that takes over 60 seconds returns 504 and doesn't change the worker's health.
 
 ### Docker (multi-container)
 ```bash

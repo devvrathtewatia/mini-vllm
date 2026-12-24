@@ -1,6 +1,6 @@
 # Architecture Overview
 
-This project implements a production-grade LLM Inference Server demonstrating ML systems engineering concepts: dynamic batching, KV-cache optimization, and observability.
+This project implements an LLM inference server demonstrating ML systems engineering concepts: dynamic batching, KV-cache optimization, and observability.
 
 ## System Architecture
 
@@ -14,7 +14,7 @@ This project implements a production-grade LLM Inference Server demonstrating ML
                             ▼
          ┌─────────────────────────────────────────────┐
          │           Async Request Queue               │
-         │    asyncio.Queue — max_size, backpressure   │
+         │    asyncio.Queue — max 128 waiting, then 503│
          └──────────────────┬──────────────────────────┘
                             │  RequestItem + Future
                             ▼

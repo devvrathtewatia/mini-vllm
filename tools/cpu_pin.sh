@@ -49,7 +49,7 @@ python3 benchmark/benchmark.py \
     --concurrency "$CONCURRENCY" \
     --requests "$NUM_REQUESTS" \
     --max_tokens "$MAX_TOKENS" \
-    --url "$SERVER_URL"
+    --url "$SERVER_URL" || echo "[WARN] Invalid run: ignore this result"
 
 echo ""
 echo "[PINNED-2] Restricting server to CPU cores 0-1 only..."
@@ -60,7 +60,7 @@ python3 benchmark/benchmark.py \
     --concurrency "$CONCURRENCY" \
     --requests "$NUM_REQUESTS" \
     --max_tokens "$MAX_TOKENS" \
-    --url "$SERVER_URL"
+    --url "$SERVER_URL" || echo "[WARN] Invalid run: ignore this result"
 
 echo ""
 echo "[RESTORE] Restoring to all $NCORES cores..."

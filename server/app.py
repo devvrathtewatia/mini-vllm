@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from typing import List
 import os
@@ -7,8 +7,9 @@ import time
 from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 from fastapi.responses import Response
 
-from .model import get_engine
-from .batching import DynamicBatcher
+from .model import InvalidRequestError, get_engine
+from .batching import DynamicBatcher, QueueFullError, ShuttingDownError
+from .disconnect import ClientDisconnectedError, cancel_on_disconnect
 
 
 def _read_proc_self_status() -> dict:
@@ -66,6 +67,8 @@ class GenerateRequest(BaseModel):
 class GenerateResponse(BaseModel):
     text: str
     latency_ms: float
+    tokens_generated: int
+    finish_reason: str
 
 class BatchGenerateRequest(BaseModel):
     prompts: List[str]
@@ -74,9 +77,11 @@ class BatchGenerateRequest(BaseModel):
 class BatchGenerateResponse(BaseModel):
     texts: List[str]
     latency_ms: float
+    tokens_generated: List[int]
 
 # Prometheus Metrics
 REQUEST_COUNT = Counter("inference_requests_total", "Total number of requests")
+REQUEST_ERRORS = Counter("inference_request_errors_total", "Failed calls by reason", ["reason"])
 TOKEN_COUNT = Counter("inference_tokens_generated_total", "Total number of tokens generated")
 REQUEST_LATENCY = Histogram(
     "inference_request_latency_seconds", 
@@ -98,7 +103,9 @@ async def startup_event():
     batcher = DynamicBatcher(
         engine_generate_batch_fn=engine.generate_batch,
         max_batch_size=int(os.getenv("MAX_BATCH_SIZE", "8")),
-        timeout_ms=20
+        timeout_ms=20,
+        max_queue_size=int(os.getenv("MAX_QUEUE_SIZE", "128")),
+        validate_fn=engine.validate,
     )
     batcher.start()
 
@@ -110,7 +117,7 @@ async def shutdown_event():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "model_loaded": get_engine() is not None}
+    return {"status": "ok", "model_loaded": batcher is not None}
 
 @app.get("/metrics")
 async def metrics():
@@ -125,48 +132,62 @@ async def sys_info():
     """
     return get_os_metrics()
 
+def _to_http_error(e: Exception) -> HTTPException:
+    """Map a failed request to a status code and count it."""
+    if isinstance(e, InvalidRequestError):
+        reason, status, headers = "invalid", 400, None
+    elif isinstance(e, QueueFullError):
+        reason, status, headers = "queue_full", 503, {"Retry-After": "1"}
+    elif isinstance(e, ShuttingDownError):
+        reason, status, headers = "shutting_down", 503, None
+    elif isinstance(e, ClientDisconnectedError):
+        reason, status, headers = "disconnected", 499, None  # nobody receives this
+    else:
+        reason, status, headers = "internal", 500, None
+    REQUEST_ERRORS.labels(reason=reason).inc()
+    return HTTPException(status_code=status, detail=str(e), headers=headers)
+
+
 @app.post("/generate", response_model=GenerateResponse)
-async def generate(req: GenerateRequest):
+async def generate(req: GenerateRequest, request: Request):
     REQUEST_COUNT.inc()
-    start_time = time.time()
-    
     try:
-        global batcher
-        # The batcher returns both the result text and the latency measured 
-        # from time of enqueueing to time of completion.
-        result, latency = await batcher.process_request(
-            req.prompt, 
-            req.max_new_tokens
-        )
-        
-        # Approximate tokens based on text splitting for simplicity, 
-        # though ideally we'd count actual tokenizer output length.
-        TOKEN_COUNT.inc(len(result.split()))
-        REQUEST_LATENCY.observe(time.time() - start_time)
-        
-        return GenerateResponse(
-            text=result,
-            latency_ms=latency
+        # Latency runs from joining the queue to completion
+        result, latency = await cancel_on_disconnect(
+            request, batcher.process_request(req.prompt, req.max_new_tokens)
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _to_http_error(e)
+
+    TOKEN_COUNT.inc(len(result.token_ids))
+    REQUEST_LATENCY.observe(latency / 1000)
+    return GenerateResponse(
+        text=result.text,
+        latency_ms=latency,
+        tokens_generated=len(result.token_ids),
+        finish_reason=result.finish_reason,
+    )
 
 @app.post("/batch_generate", response_model=BatchGenerateResponse)
-async def batch_generate(req: BatchGenerateRequest):
+async def batch_generate(req: BatchGenerateRequest, request: Request):
+    """Several prompts in one call. They share the queue with /generate."""
+    REQUEST_COUNT.inc(len(req.prompts))
+    start_time = time.perf_counter()
     try:
-        start_time = time.time()
-        
-        engine = get_engine()
-        results = engine.generate_batch(req.prompts, req.max_new_tokens)
-        
-        end_time = time.time()
-        
-        return BatchGenerateResponse(
-            texts=results,
-            latency_ms=(end_time - start_time) * 1000
+        outcomes = await cancel_on_disconnect(
+            request, batcher.process_many(req.prompts, req.max_new_tokens)
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise _to_http_error(e)
+
+    for result, latency in outcomes:
+        TOKEN_COUNT.inc(len(result.token_ids))
+        REQUEST_LATENCY.observe(latency / 1000)
+    return BatchGenerateResponse(
+        texts=[result.text for result, _ in outcomes],
+        latency_ms=(time.perf_counter() - start_time) * 1000,
+        tokens_generated=[len(result.token_ids) for result, _ in outcomes],
+    )
 
 if __name__ == "__main__":
     import uvicorn

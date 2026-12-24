@@ -14,6 +14,7 @@ Demonstrates:
 """
 
 import asyncio
+import os
 import time
 import sys
 from pathlib import Path
@@ -26,8 +27,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import inference_pb2
 import inference_pb2_grpc
 
-from server.model import get_engine
-from server.batching import DynamicBatcher
+from server.model import InvalidRequestError, get_engine
+from server.batching import DynamicBatcher, QueueFullError, ShuttingDownError
 
 GRPC_PORT = 50051
 _batcher: DynamicBatcher | None = None
@@ -39,10 +40,22 @@ def get_batcher() -> DynamicBatcher:
         engine = get_engine()
         _batcher = DynamicBatcher(
             engine_generate_batch_fn=engine.generate_batch,
-            max_batch_size=8,
-            timeout_ms=20
+            max_batch_size=int(os.getenv("MAX_BATCH_SIZE", "8")),
+            timeout_ms=20,
+            max_queue_size=int(os.getenv("MAX_QUEUE_SIZE", "128")),
+            validate_fn=engine.validate,
         )
     return _batcher
+
+
+def _status_code(e: Exception) -> grpc.StatusCode:
+    if isinstance(e, InvalidRequestError):
+        return grpc.StatusCode.INVALID_ARGUMENT
+    if isinstance(e, QueueFullError):
+        return grpc.StatusCode.RESOURCE_EXHAUSTED
+    if isinstance(e, ShuttingDownError):
+        return grpc.StatusCode.UNAVAILABLE
+    return grpc.StatusCode.INTERNAL
 
 
 class InferenceServicer(inference_pb2_grpc.InferenceServiceServicer):
@@ -63,29 +76,28 @@ class InferenceServicer(inference_pb2_grpc.InferenceServiceServicer):
                 request.prompt,
                 request.max_new_tokens or 50
             )
-            return inference_pb2.GenerateResponse(text=result, latency_ms=latency)
+            return inference_pb2.GenerateResponse(text=result.text, latency_ms=latency)
         except Exception as e:
-            await context.abort(grpc.StatusCode.INTERNAL, str(e))
+            await context.abort(_status_code(e), str(e))
 
     async def BatchGenerate(
         self,
         request: inference_pb2.BatchGenerateRequest,
         context: grpc.aio.ServicerContext
     ) -> inference_pb2.BatchGenerateResponse:
-        engine = get_engine()
+        batcher = get_batcher()
         try:
-            start = time.time()
-            loop = asyncio.get_running_loop()
-            results = await loop.run_in_executor(
-                None,
-                engine.generate_batch,
+            start = time.perf_counter()
+            outcomes = await batcher.process_many(
                 list(request.prompts),
                 request.max_new_tokens or 50
             )
-            latency = (time.time() - start) * 1000
-            return inference_pb2.BatchGenerateResponse(texts=results, latency_ms=latency)
+            latency = (time.perf_counter() - start) * 1000
+            return inference_pb2.BatchGenerateResponse(
+                texts=[result.text for result, _ in outcomes], latency_ms=latency
+            )
         except Exception as e:
-            await context.abort(grpc.StatusCode.INTERNAL, str(e))
+            await context.abort(_status_code(e), str(e))
 
     async def Health(
         self,
@@ -109,7 +121,10 @@ async def serve(port: int = GRPC_PORT):
     print(f"[gRPC] Listening on port {port} — ready for requests")
     print(f"[gRPC] Transport: HTTP/2 + Protobuf (binary serialization)")
 
-    await server.wait_for_termination()
+    try:
+        await server.wait_for_termination()
+    finally:
+        await batcher.stop()
 
 
 if __name__ == "__main__":

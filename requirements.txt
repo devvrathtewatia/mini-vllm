@@ -1,7 +1,8 @@
 fastapi>=0.100.0
 uvicorn>=0.23.0
 pydantic>=2.0.0
-transformers>=4.30.0
+# Full test suite passes on 4.57.4, 5.9.0 and 5.27.1; other versions in the range are untested
+transformers>=4.57.4,<5.28
 torch>=2.0.0
 prometheus-client>=0.17.0
 locust>=2.15.0

@@ -12,24 +12,26 @@ Launch examples:
 The router will discover these via its registry.
 """
 import argparse
-import asyncio
 import os
 import sys
-import time
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
 # Allow running as module from the project root
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from server.model import get_engine
+from server.batching import DynamicBatcher, QueueFullError, ShuttingDownError
+from server.disconnect import ClientDisconnectedError, cancel_on_disconnect
+from server.model import InvalidRequestError, get_engine
 
 app = FastAPI(title="ML Inference Worker")
 
 # Worker identity (set at start)
 WORKER_ID = os.getenv("WORKER_ID", "worker-0")
 WORKER_PORT = int(os.getenv("WORKER_PORT", "8001"))
+
+batcher: DynamicBatcher | None = None
 
 
 class GenerateRequest(BaseModel):
@@ -40,15 +42,30 @@ class GenerateRequest(BaseModel):
 class GenerateResponse(BaseModel):
     text: str
     latency_ms: float
+    tokens_generated: int  # benchmark/benchmark.py needs this through the router too
     worker_id: str  # Includes the worker identity so we can verify routing
 
 
 @app.on_event("startup")
 async def startup():
-    """Preload model on worker startup."""
+    """Preload the model and start this worker's batcher."""
+    global batcher
     print(f"[Worker {WORKER_ID}] Loading model...")
-    get_engine()
+    engine = get_engine()
+    batcher = DynamicBatcher(
+        engine_generate_batch_fn=engine.generate_batch,
+        max_batch_size=int(os.getenv("MAX_BATCH_SIZE", "8")),
+        max_queue_size=int(os.getenv("MAX_QUEUE_SIZE", "128")),
+        validate_fn=engine.validate,
+    )
+    batcher.start()
     print(f"[Worker {WORKER_ID}] Ready on port {WORKER_PORT}")
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    if batcher:
+        await batcher.stop()
 
 
 @app.get("/health")
@@ -57,17 +74,25 @@ async def health():
 
 
 @app.post("/generate", response_model=GenerateResponse)
-async def generate(req: GenerateRequest):
+async def generate(req: GenerateRequest, request: Request):
     try:
-        start = time.time()
-        engine = get_engine()
-        # Run CPU-bound inference in a thread so the event loop stays responsive
-        loop = asyncio.get_running_loop()
-        result = await loop.run_in_executor(
-            None, engine.generate, req.prompt, req.max_new_tokens
+        result, latency = await cancel_on_disconnect(
+            request, batcher.process_request(req.prompt, req.max_new_tokens)
         )
-        latency = (time.time() - start) * 1000
-        return GenerateResponse(text=result, latency_ms=latency, worker_id=WORKER_ID)
+        return GenerateResponse(
+            text=result.text,
+            latency_ms=latency,
+            tokens_generated=len(result.token_ids),
+            worker_id=WORKER_ID,
+        )
+    except InvalidRequestError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except QueueFullError as e:
+        raise HTTPException(status_code=503, detail=str(e), headers={"Retry-After": "1"})
+    except ShuttingDownError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except ClientDisconnectedError as e:
+        raise HTTPException(status_code=499, detail=str(e))  # nobody receives this
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

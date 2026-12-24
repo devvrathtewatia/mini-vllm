@@ -14,10 +14,10 @@ def call(i):
     start = time.perf_counter()
     try:
         with urllib.request.urlopen(req, timeout=300) as r:   # raises on HTTP errors
-            assert json.load(r)["text"]
+            tokens = json.load(r)["tokens_generated"]
     except Exception as e:
-        return None, repr(e)
-    return time.perf_counter() - start, None
+        return None, 0, repr(e)
+    return time.perf_counter() - start, tokens, None
 
 for i in range(5):                      # warm-up, not measured
     call(i)
@@ -25,10 +25,11 @@ t0 = time.perf_counter()
 with ThreadPoolExecutor(CONCURRENCY) as pool:
     results = list(pool.map(call, range(REQUESTS)))
 total = time.perf_counter() - t0
-lat = sorted(t for t, _ in results if t is not None)
-errors = [e for _, e in results if e]
+lat = sorted(t for t, _, _ in results if t is not None)
+tokens = sum(n for _, n, _ in results)
+errors = [e for _, _, e in results if e]
 if errors or not lat:
     sys.exit(f"INVALID RUN: {len(errors)}/{REQUESTS} failed, e.g. {errors[:1]}")
-print(f"{platform.processor() or platform.machine()} | {REQUESTS} requests, concurrency {CONCURRENCY}, {NEW_TOKENS} new tokens")
-print(f"req/s {len(lat)/total:.2f} | tokens/s {len(lat)*NEW_TOKENS/total:.1f} | "
+print(f"{platform.processor() or platform.machine()} | {REQUESTS} requests, concurrency {CONCURRENCY}, up to {NEW_TOKENS} new tokens")
+print(f"req/s {len(lat)/total:.2f} | tokens/s {tokens/total:.1f} | "
       f"p50 {statistics.median(lat):.2f}s | p95 {lat[int(0.95*len(lat))-1]:.2f}s")
