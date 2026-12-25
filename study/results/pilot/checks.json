@@ -1,0 +1,123 @@
+{
+ "environment": {
+  "recorded_at": "2026-12-25T16:26:00+00:00",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "cpu_count": 12,
+  "torch_threads": 8,
+  "ram_gb": 16.5,
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "gpu_memory_gb": 4.0,
+  "platform": "Linux-7.2.15-76070215-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "torch": "2.16.0+cu132",
+  "transformers": "5.27.1",
+  "model": "Qwen2.5-0.5B-Instruct",
+  "model_revision": "sha256:fdf756fa7fcbe740",
+  "precision": "float16",
+  "git_commit": "50f6042",
+  "git_uncommitted_changes": false
+ },
+ "predictions_commit": "50f60421b0929e48ca683b13d0d13ad01b369f4c",
+ "settings": {
+  "model": "/home/devv/models/Qwen2.5-0.5B-Instruct",
+  "dtype": "float16",
+  "sizes": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ],
+  "prompts": 100,
+  "prompt_tokens": 96,
+  "new_tokens": 256,
+  "repeats": 100
+ },
+ "checks": [
+  {
+   "check": "same batch twice",
+   "batch_size": 1,
+   "positions": 64,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "same batch twice",
+   "batch_size": 9,
+   "positions": 576,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "other neighbours",
+   "batch_size": 9,
+   "positions": 192,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "other row",
+   "batch_size": 9,
+   "positions": 576,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "same batch twice",
+   "batch_size": 16,
+   "positions": 1024,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "other neighbours",
+   "batch_size": 16,
+   "positions": 192,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "other row",
+   "batch_size": 16,
+   "positions": 1024,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "same batch repeated",
+   "batch_size": 16,
+   "repeats": 100,
+   "repeats_with_a_token_change": 0,
+   "positions": 102400,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "many neighbour sets",
+   "batch_size": 16,
+   "repeats": 100,
+   "repeats_with_a_token_change": 0,
+   "positions": 6400,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  },
+  {
+   "check": "matches the engine",
+   "batch_size": 1,
+   "positions": 20688,
+   "tokens_changed": 0,
+   "scores_changed": 0
+  }
+ ]
+}
