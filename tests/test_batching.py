@@ -46,7 +46,7 @@ def test_each_request_gets_its_own_limit_and_result():
         b.start()
         out = await asyncio.gather(*(b.process_request(p, n) for p, n in [("a", 3), ("b", 60), ("c", 7)]))
         await b.stop()
-        return [text for text, _ in out]
+        return [done.result for done in out]
 
     assert run(main()) == ["a:3", "b:60", "c:7"]
     assert batches == [[3, 60, 7]]
@@ -64,7 +64,7 @@ def test_full_queue_rejects_at_once_and_keeps_accepted_requests():
         with pytest.raises(QueueFullError):
             await b.process_request("extra", 1)
         engine.release.set()
-        assert [r for r, _ in await asyncio.gather(running, *queued)] == ["running:1", "q0:1", "q1:1"]
+        assert [d.result for d in await asyncio.gather(running, *queued)] == ["running:1", "q0:1", "q1:1"]
         await b.stop()
 
     run(main())
@@ -94,7 +94,7 @@ def test_engine_failure_reaches_every_caller_and_the_batcher_recovers():
         b.start()
         out = await asyncio.gather(*(b.process_request(p, 1) for p in "ab"), return_exceptions=True)
         assert [str(e) for e in out] == ["boom", "boom"]
-        assert [r for r, _ in await b.process_many(["c", "d"], 1)] == ["c:1", "d:1"]
+        assert [d.result for d in await b.process_many(["c", "d"], 1)] == ["c:1", "d:1"]
         await b.stop()
 
     run(main())
@@ -120,7 +120,7 @@ def test_invalid_request_never_joins_a_batch():
         b = DynamicBatcher(echo, max_batch_size=2, timeout_ms=20, validate_fn=validate)
         b.start()
         out = await asyncio.gather(b.process_request("good", 5), b.process_request("bad", 11), return_exceptions=True)
-        assert out[0][0] == "good:5"
+        assert out[0].result == "good:5"
         assert str(out[1]) == "too long"
         await b.stop()
 
@@ -142,7 +142,7 @@ def test_stop_finishes_the_running_batch_and_fails_the_queue():
         with pytest.raises(ShuttingDownError):
             await b.process_request("late", 1)
         engine.release.set()
-        assert (await running)[0] == "running:1"
+        assert (await running).result == "running:1"
         await stopping
         assert len(engine.batches) == 1
 

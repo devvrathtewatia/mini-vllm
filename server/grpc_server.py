@@ -72,11 +72,11 @@ class InferenceServicer(inference_pb2_grpc.InferenceServiceServicer):
     ) -> inference_pb2.GenerateResponse:
         batcher = get_batcher()
         try:
-            result, latency = await batcher.process_request(
+            done = await batcher.process_request(
                 request.prompt,
                 request.max_new_tokens or 50
             )
-            return inference_pb2.GenerateResponse(text=result.text, latency_ms=latency)
+            return inference_pb2.GenerateResponse(text=done.result.text, latency_ms=done.latency_ms)
         except Exception as e:
             await context.abort(_status_code(e), str(e))
 
@@ -94,7 +94,7 @@ class InferenceServicer(inference_pb2_grpc.InferenceServiceServicer):
             )
             latency = (time.perf_counter() - start) * 1000
             return inference_pb2.BatchGenerateResponse(
-                texts=[result.text for result, _ in outcomes], latency_ms=latency
+                texts=[done.result.text for done in outcomes], latency_ms=latency
             )
         except Exception as e:
             await context.abort(_status_code(e), str(e))

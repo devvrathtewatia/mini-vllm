@@ -28,8 +28,10 @@ class FakeEngine:
         assert self.gate.wait(10)
         if "explode" in prompts:
             raise RuntimeError("boom")
+        start = time.perf_counter()
+        time.sleep(0.1)
         # One word of text, several tokens: word counting would get this wrong
-        return [GenerationResult("oneword", list(range(n)), 1, "length") for n in limits]
+        return [GenerationResult("oneword", list(range(n)), 1, "length", start, start + 0.08) for n in limits]
 
 
 @pytest.fixture
@@ -59,6 +61,16 @@ def test_token_count_is_real_tokens_not_words(client):
     assert body["tokens_generated"] == 9
     assert body["finish_reason"] == "length"
     assert metric(client, "inference_tokens_generated_total") - before == 9
+
+
+def test_timings_add_up(client):
+    body = client.post("/generate", json={"prompt": "hi", "max_new_tokens": 9}).json()
+    assert body["tpot_ms"] == pytest.approx(80 / 8, abs=0.01)
+    assert 0 <= body["queue_ms"] <= body["ttft_ms"]
+    assert body["held_ms"] >= 15  # the fake engine returns 20 ms after its last token
+    assert body["ttft_ms"] + 8 * body["tpot_ms"] + body["held_ms"] == pytest.approx(body["latency_ms"], abs=0.01)
+    one = client.post("/generate", json={"prompt": "hi", "max_new_tokens": 1}).json()
+    assert one["tpot_ms"] is None
 
 
 def test_error_status_codes(client):

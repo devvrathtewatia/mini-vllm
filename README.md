@@ -162,14 +162,25 @@ MODEL_NAME=/path/to/gpt2 pytest         # or use a local copy
 ## Benchmarking
 
 ```bash
-# Standard latency + throughput benchmark
-python benchmark/benchmark.py --concurrency 10 --requests 100 --max_tokens 30
+# KV caching: no cache vs this project's cache vs Hugging Face
+python -m benchmark.kv_cache --out benchmark/results/my-machine
 
+# Batch size, wait window, concurrency and random arrivals.
+# Starts its own server for each configuration.
+python -m benchmark.serving --out benchmark/results/my-machine
+
+# Tables and charts from the saved results
+python -m benchmark.report benchmark/results/my-machine
+```
+
+Every request is saved with its server-side timings, and failed requests never count towards throughput. For a quick check, add `--requests 10 --repeats 1` to the serving command. `benchmark/benchmark.py` remains for load-testing a server that is already running.
+
+```bash
 # Overload test: full-queue rejections are counted as a result
 python benchmark/benchmark.py --concurrency 200 --requests 400 --max_tokens 30 --overload
 ```
 
-In a standard run, any failed request makes the run invalid and no throughput is reported. Percentiles use the nearest-rank method, and p95 needs at least 20 successful requests.
+In a standard `benchmark.py` run, any failed request makes the run invalid and no throughput is reported. Percentiles use the nearest-rank method, and p95 needs at least 20 successful requests.
 
 ```bash
 # Run Locust load test (100 users, 10 spawn/s, 1 minute)

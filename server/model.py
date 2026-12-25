@@ -1,10 +1,12 @@
 import os
+import time
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Union
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from .batch_record import BatchRecord
 from .kv_cache import KVCache
 
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt2")
@@ -19,6 +21,10 @@ class GenerationResult:
     token_ids: List[int]  # every generated token, including a final EOS
     prompt_tokens: int
     finish_reason: str    # "stop" (EOS) or "length" (token limit)
+    first_token_at: float  # time.perf_counter() readings
+    last_token_at: float
+    row: int = 0          # this request's row in its batch
+    record: Optional[BatchRecord] = None  # the shape of that batch
 
 
 class InferenceEngine:
@@ -56,9 +62,12 @@ class InferenceEngine:
         Checked before a request joins a batch, so one bad request cannot
         fail the other requests that share its batch.
         """
+        self._check_lengths(len(self.tokenizer(prompt)["input_ids"]), max_new_tokens)
+
+    def _check_lengths(self, prompt_tokens: int, max_new_tokens: int) -> None:
+        """The rules of validate, shared by text and token-ID requests."""
         if max_new_tokens < 1:
             raise InvalidRequestError("max_new_tokens must be at least 1")
-        prompt_tokens = len(self.tokenizer(prompt)["input_ids"])
         if prompt_tokens == 0:
             raise InvalidRequestError("prompt must contain at least one token")
         if prompt_tokens + max_new_tokens > self.max_context:
@@ -87,16 +96,38 @@ class InferenceEngine:
             limits = [max_new_tokens] * len(prompts)
         else:
             limits = list(max_new_tokens)
-        if len(limits) != len(prompts):
-            raise ValueError("max_new_tokens must have one entry per prompt")
-        for prompt, limit in zip(prompts, limits):
-            self.validate(prompt, limit)
+        return self.generate_from_ids(self.tokenizer(prompts)["input_ids"], limits)
 
-        inputs = self.tokenizer(prompts, return_tensors="pt", padding=True).to(self.device)
-        input_ids = inputs["input_ids"]
-        attention_mask = inputs["attention_mask"]
-        batch_size = input_ids.shape[0]
-        prompt_tokens = attention_mask.sum(-1).tolist()
+    def generate_from_ids(
+        self,
+        rows: Sequence[Sequence[int]],
+        limits: Sequence[int],
+    ) -> List[GenerationResult]:
+        """generate_batch for prompts that are already token IDs, one limit per row."""
+        if not rows:
+            return []
+        if len(limits) != len(rows):
+            raise ValueError("max_new_tokens must have one entry per prompt")
+        for row, limit in zip(rows, limits):
+            self._check_lengths(len(row), limit)
+
+        # Pad on the left so every prompt ends in the last column
+        prompt_tokens = [len(row) for row in rows]
+        width = max(prompt_tokens)
+        input_ids = torch.tensor(
+            [[self.pad_token_id] * (width - len(row)) + list(row) for row in rows],
+            device=self.device,
+        )
+        attention_mask = torch.tensor(
+            [[0] * (width - n) + [1] * n for n in prompt_tokens],
+            device=self.device,
+        )
+        batch_size = len(rows)
+        record = BatchRecord(
+            batch_size=batch_size,
+            padded_length=width,
+            has_padding=min(prompt_tokens) < width,
+        )
 
         # Positions start at 0 on each prompt's first real token, not on padding
         position_ids = (attention_mask.cumsum(-1) - 1).clamp(min=0)
@@ -104,6 +135,8 @@ class InferenceEngine:
         cache = KVCache()
         generated: List[List[int]] = [[] for _ in range(batch_size)]
         finish_reasons: List[Optional[str]] = [None] * batch_size
+        first_token_at = None
+        last_token_at = [0.0] * batch_size
 
         with torch.no_grad():
             while True:
@@ -117,6 +150,9 @@ class InferenceEngine:
                 )
                 cache.update(outputs.past_key_values)
                 next_tokens = torch.argmax(outputs.logits[:, -1, :], dim=-1).tolist()
+                now = time.perf_counter()  # after .tolist(), which waits for the GPU
+                if first_token_at is None:
+                    first_token_at = now
 
                 for i, token in enumerate(next_tokens):
                     if finish_reasons[i] is not None:
@@ -124,6 +160,7 @@ class InferenceEngine:
                         next_tokens[i] = self.pad_token_id
                         continue
                     generated[i].append(token)
+                    last_token_at[i] = now
                     if token == self.eos_token_id:
                         finish_reasons[i] = "stop"
                     elif len(generated[i]) >= limits[i]:
@@ -141,13 +178,19 @@ class InferenceEngine:
                 position_ids = (position_ids[:, -1:] + 1).clamp(max=self.max_context - 1)
 
         results = []
-        for tokens, reason, n_prompt in zip(generated, finish_reasons, prompt_tokens):
+        for i, (tokens, reason, n_prompt) in enumerate(
+            zip(generated, finish_reasons, prompt_tokens)
+        ):
             visible = tokens[:-1] if reason == "stop" else tokens
             results.append(GenerationResult(
                 text=self.tokenizer.decode(visible, skip_special_tokens=True),
                 token_ids=tokens,
                 prompt_tokens=n_prompt,
                 finish_reason=reason,
+                first_token_at=first_token_at,
+                last_token_at=last_token_at[i],
+                row=i,
+                record=record,
             ))
         return results
 

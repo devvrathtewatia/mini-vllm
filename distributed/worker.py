@@ -76,13 +76,13 @@ async def health():
 @app.post("/generate", response_model=GenerateResponse)
 async def generate(req: GenerateRequest, request: Request):
     try:
-        result, latency = await cancel_on_disconnect(
+        done = await cancel_on_disconnect(
             request, batcher.process_request(req.prompt, req.max_new_tokens)
         )
         return GenerateResponse(
-            text=result.text,
-            latency_ms=latency,
-            tokens_generated=len(result.token_ids),
+            text=done.result.text,
+            latency_ms=done.latency_ms,
+            tokens_generated=len(done.result.token_ids),
             worker_id=WORKER_ID,
         )
     except InvalidRequestError as e:

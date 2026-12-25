@@ -1,7 +1,7 @@
 import asyncio
 import time
 from collections import deque
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, NamedTuple, Optional, Sequence
 
 
 class QueueFullError(Exception):
@@ -12,6 +12,13 @@ class ShuttingDownError(Exception):
     """The batcher stopped before this request could finish."""
 
 
+class Completion(NamedTuple):
+    result: Any
+    latency_ms: float     # joining the queue to the result being ready
+    queue_ms: float       # joining the queue to its batch starting
+    enqueued_at: float    # time.perf_counter() reading
+
+
 class RequestItem:
     def __init__(self, prompt: str, max_new_tokens: int):
         self.prompt = prompt
@@ -19,6 +26,7 @@ class RequestItem:
         # Future to send the result back to the API handler
         self.future = asyncio.get_running_loop().create_future()
         self.enqueue_time = time.perf_counter()
+        self.start_time = 0.0
 
 
 class RequestQueue:
@@ -120,13 +128,13 @@ class DynamicBatcher:
             await asyncio.gather(self.worker_task, return_exceptions=True)
             self.worker_task = None
 
-    async def process_request(self, prompt: str, max_new_tokens: int) -> Tuple[Any, float]:
-        """Queue one request and wait for (result, latency in ms)."""
+    async def process_request(self, prompt: str, max_new_tokens: int) -> Completion:
+        """Queue one request and wait for its result."""
         return (await self.process_many([prompt], max_new_tokens))[0]
 
     async def process_many(
         self, prompts: List[str], max_new_tokens: int
-    ) -> List[Tuple[Any, float]]:
+    ) -> List[Completion]:
         """Queue several requests, all or none, and wait for every result."""
         if self.validate_fn is not None:
             for prompt in prompts:
@@ -140,9 +148,14 @@ class DynamicBatcher:
         for item in items:
             self.queue.put_nowait(item)
 
-        async def wait(item: RequestItem) -> Tuple[Any, float]:
+        async def wait(item: RequestItem) -> Completion:
             result = await item.future
-            return result, (time.perf_counter() - item.enqueue_time) * 1000
+            return Completion(
+                result=result,
+                latency_ms=(time.perf_counter() - item.enqueue_time) * 1000,
+                queue_ms=(item.start_time - item.enqueue_time) * 1000,
+                enqueued_at=item.enqueue_time,
+            )
 
         # Collect every outcome before raising, so no failure goes unobserved
         try:
@@ -205,6 +218,9 @@ class DynamicBatcher:
         batch = [item for item in batch if not item.future.done()]
         if not batch:
             return
+        start_time = time.perf_counter()
+        for item in batch:
+            item.start_time = start_time
         try:
             results = await asyncio.get_running_loop().run_in_executor(
                 None,
