@@ -2,11 +2,11 @@
 
 Written on 25 December 2026, before any pilot run. Claude helped with the wording and checked the arithmetic.
 
-**Corrected the same day, still before any pilot run.** My first version (commit bd6b310) predicted a 3% rate in number 3 and room for 1 byte in number 4. That rate came from a check that changed the padding as well as the batch size, so it was not evidence about batch size alone. Claude found the problem and suggested the new numbers in 3 and 4, and I agreed with them. Numbers 1 and 2 have not changed.
+**Corrected the same day, still before any pilot run.** My first version (commit bd6b310) predicted a 3% rate in number 3 and room for 1 byte in number 4. That rate came from a check that changed the padding as well as the batch size, so it was not evidence about batch size alone. Claude found the problem and suggested the new numbers in 3 and 4, and I agreed with them. Numbers 1 and 2 have not changed. A second edit, also before any pilot run, added the batch size 8 results below, which Claude had left out. It changed no prediction.
 
 **Setup for all four:** Qwen2.5-0.5B in float16 on one RTX 3050 laptop GPU, with the same software throughout. The model always picks the highest-scoring token (greedy decoding).
 
-**What I had already seen:** an earlier check with GPT-2 in bfloat16 on a CPU, using 6 prompts. The same batch run twice gave the same tokens, and changing the other prompts' text changed nothing. Running a prompt alone changed 5 of 6 answers within 48 tokens, but that also changed the padding. When only the batch size changed, 1 of 6 answers changed, and a separate test found 0 changes in 1,024 positions. The pilot uses a different model, number format and processor.
+**What I had already seen:** an earlier check with GPT-2 in bfloat16 on a CPU, using 6 prompts. The same batch run twice gave the same tokens, and changing the other prompts' text changed nothing. Running a prompt alone changed 5 of 6 answers within 48 tokens, but that also changed the padding. When only the batch size changed, 1 of 6 answers changed, and a separate test of sizes 1 and 6 found 0 changes in 1,024 positions. In that same test, batch size 8 did change the token at 79 of 1,024 positions (7.7%), while sizes 2, 3 and 5 changed none. In another test with 16 chat-style prompts, batch size 8 changed 0 of 512 tokens. The pilot uses a different model, number format and processor.
 
 ## 1. The same batch, run twice
 
