@@ -43,4 +43,4 @@ That closes this specific channel, not every channel shaped like it. Anything el
 
 ## Later notes
 
-Nothing above this line changes after the run. Later thoughts go here, with a date.
+The predictions do match
