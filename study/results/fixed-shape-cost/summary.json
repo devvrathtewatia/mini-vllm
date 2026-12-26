@@ -1,0 +1,832 @@
+{
+ "environment": {
+  "recorded_at": "2026-12-26T20:16:36+00:00",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "cpu_count": 12,
+  "torch_threads": 8,
+  "ram_gb": 16.5,
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "gpu_memory_gb": 4.0,
+  "platform": "Linux-7.2.15-76070215-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "torch": "2.16.0+cu132",
+  "transformers": "5.27.1",
+  "model": "Qwen2.5-0.5B-Instruct",
+  "model_revision": "sha256:fdf756fa7fcbe740",
+  "precision": "float16",
+  "git_commit": "110ae7c",
+  "git_uncommitted_changes": false
+ },
+ "predictions_commit": "110ae7c43acf704fd6e3ba5b7e72f1eb4a9a8f35",
+ "settings": {
+  "model": "/home/devv/models/Qwen2.5-0.5B-Instruct",
+  "size": 8,
+  "prompt_tokens": 96,
+  "new_tokens": 128,
+  "rounds": 6
+ },
+ "summary": [
+  {
+   "load": 1,
+   "flexible": {
+    "tokens_per_s": 91.33440867067131,
+    "lowest": 79.7700977418933,
+    "highest": 92.4413743122888,
+    "first_token_ms": 13.195850995543879
+   },
+   "fixed": {
+    "tokens_per_s": 85.77117634774424,
+    "lowest": 82.60317477783808,
+    "highest": 86.82891496902522,
+    "first_token_ms": 75.61721849924652
+   },
+   "speed_lost_percent": 6.09105856587594
+  },
+  {
+   "load": 2,
+   "flexible": {
+    "tokens_per_s": 176.56353197757275,
+    "lowest": 162.13705803347548,
+    "highest": 181.59859777078373,
+    "first_token_ms": 23.847109005146194
+   },
+   "fixed": {
+    "tokens_per_s": 170.08604935356604,
+    "lowest": 147.01185515073107,
+    "highest": 174.24585032929397,
+    "first_token_ms": 75.8093030017335
+   },
+   "speed_lost_percent": 3.668641282521179
+  },
+  {
+   "load": 3,
+   "flexible": {
+    "tokens_per_s": 256.49761152967835,
+    "lowest": 249.1297062437609,
+    "highest": 269.58782712696103,
+    "first_token_ms": 34.29346700431779
+   },
+   "fixed": {
+    "tokens_per_s": 257.44747371379196,
+    "lowest": 241.2314252126394,
+    "highest": 261.79162770039994,
+    "first_token_ms": 75.77350649808068
+   },
+   "speed_lost_percent": -0.3703200893173664
+  },
+  {
+   "load": 4,
+   "flexible": {
+    "tokens_per_s": 352.74102038374247,
+    "lowest": 321.95217633844146,
+    "highest": 358.24699607732623,
+    "first_token_ms": 40.19439350668108
+   },
+   "fixed": {
+    "tokens_per_s": 341.37667354612955,
+    "lowest": 335.1907983813098,
+    "highest": 349.5855725190641,
+    "first_token_ms": 75.82308849669062
+   },
+   "speed_lost_percent": 3.2217253398115653
+  },
+  {
+   "load": 5,
+   "flexible": {
+    "tokens_per_s": 434.1998757531454,
+    "lowest": 417.8548358012144,
+    "highest": 438.9769282731444,
+    "first_token_ms": 48.767439504445065
+   },
+   "fixed": {
+    "tokens_per_s": 423.96411929901853,
+    "lowest": 410.57945996891556,
+    "highest": 431.8117307857377,
+    "first_token_ms": 75.72001999506028
+   },
+   "speed_lost_percent": 2.357383552073189
+  },
+  {
+   "load": 6,
+   "flexible": {
+    "tokens_per_s": 511.78303225437594,
+    "lowest": 485.82017918641543,
+    "highest": 527.4277446531112,
+    "first_token_ms": 64.07673200737918
+   },
+   "fixed": {
+    "tokens_per_s": 513.0251493560481,
+    "lowest": 497.2973053761044,
+    "highest": 523.7220552797254,
+    "first_token_ms": 75.73838400276145
+   },
+   "speed_lost_percent": -0.24270384584670346
+  },
+  {
+   "load": 7,
+   "flexible": {
+    "tokens_per_s": 602.2371636730236,
+    "lowest": 579.1956811823992,
+    "highest": 605.7781689578854,
+    "first_token_ms": 72.99892649461981
+   },
+   "fixed": {
+    "tokens_per_s": 607.3158221715803,
+    "lowest": 553.4078250120297,
+    "highest": 610.5219293998989,
+    "first_token_ms": 76.00636699498864
+   },
+   "speed_lost_percent": -0.8432987541954651
+  },
+  {
+   "load": 8,
+   "flexible": {
+    "tokens_per_s": 686.7568376306385,
+    "lowest": 634.5504360449399,
+    "highest": 698.6842018106577,
+    "first_token_ms": 75.81215500249527
+   },
+   "fixed": {
+    "tokens_per_s": 692.4728833696995,
+    "lowest": 668.2430175762518,
+    "highest": 698.6466841943202,
+    "first_token_ms": 75.84386099188123
+   },
+   "speed_lost_percent": -0.8323245471835161
+  }
+ ],
+ "runs": [
+  {
+   "round": 0,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.014849933999357745,
+   "total": 1.4267787400021916
+  },
+  {
+   "round": 0,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.07452116199419834,
+   "total": 1.5495772449939977
+  },
+  {
+   "round": 0,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.025026294999406673,
+   "total": 1.5789110959885875
+  },
+  {
+   "round": 0,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.07515424699522555,
+   "total": 1.7413561629946344
+  },
+  {
+   "round": 0,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03425474600226153,
+   "total": 1.5287186869973084
+  },
+  {
+   "round": 0,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07435592699039262,
+   "total": 1.4948786909953924
+  },
+  {
+   "round": 0,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.03926681099983398,
+   "total": 1.484692420999636
+  },
+  {
+   "round": 0,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07505795099132229,
+   "total": 1.5274882319936296
+  },
+  {
+   "round": 0,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04867841700615827,
+   "total": 1.531632388010621
+  },
+  {
+   "round": 0,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.07498859100451227,
+   "total": 1.5402257350069704
+  },
+  {
+   "round": 0,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.06936888699419796,
+   "total": 1.5537185489956755
+  },
+  {
+   "round": 0,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07500653099850751,
+   "total": 1.4755101240007207
+  },
+  {
+   "round": 0,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.07255724699643906,
+   "total": 1.4790892869932577
+  },
+  {
+   "round": 0,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07514738499594387,
+   "total": 1.4770291629974963
+  },
+  {
+   "round": 0,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07517413899768144,
+   "total": 1.6137409129878506
+  },
+  {
+   "round": 0,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.07524642399221193,
+   "total": 1.5323766549990978
+  },
+  {
+   "round": 1,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.07524671200371813,
+   "total": 1.4830822980002267
+  },
+  {
+   "round": 1,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07512497100105975,
+   "total": 1.4905875429976732
+  },
+  {
+   "round": 1,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07518562900077086,
+   "total": 1.5289399879984558
+  },
+  {
+   "round": 1,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.07246201300586108,
+   "total": 1.5469728610041784
+  },
+  {
+   "round": 1,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07557321300555486,
+   "total": 1.5443478009983664
+  },
+  {
+   "round": 1,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.06356089199834969,
+   "total": 1.580831824001507
+  },
+  {
+   "round": 1,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.0750533539976459,
+   "total": 1.4918548869900405
+  },
+  {
+   "round": 1,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04895102100272197,
+   "total": 1.4756496330082882
+  },
+  {
+   "round": 1,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07571347498742398,
+   "total": 1.5083604569954332
+  },
+  {
+   "round": 1,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.040135663002729416,
+   "total": 1.4639521619974403
+  },
+  {
+   "round": 1,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07554545499442611,
+   "total": 1.5088337879860774
+  },
+  {
+   "round": 1,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03430948400637135,
+   "total": 1.5413657640019665
+  },
+  {
+   "round": 1,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.07571475699660368,
+   "total": 1.4866377759899478
+  },
+  {
+   "round": 1,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.023741978002362885,
+   "total": 1.4264149819937302
+  },
+  {
+   "round": 1,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.07562017999589443,
+   "total": 1.488008770000306
+  },
+  {
+   "round": 1,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.013075397000648081,
+   "total": 1.3885591900034342
+  },
+  {
+   "round": 2,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.013249401992652565,
+   "total": 1.4145688559947303
+  },
+  {
+   "round": 2,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.07535060901136603,
+   "total": 1.5252416250004899
+  },
+  {
+   "round": 2,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.023949237001943402,
+   "total": 1.4959274620050564
+  },
+  {
+   "round": 2,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.07557273900602013,
+   "total": 1.617195900005754
+  },
+  {
+   "round": 2,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03402284299954772,
+   "total": 1.5001241300051333
+  },
+  {
+   "round": 2,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07565064000664279,
+   "total": 1.4853045269992435
+  },
+  {
+   "round": 2,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.040253124010632746,
+   "total": 1.432712387002539
+  },
+  {
+   "round": 2,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07559522798692342,
+   "total": 1.4799083989928477
+  },
+  {
+   "round": 2,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04862974100979045,
+   "total": 1.462010465998901
+  },
+  {
+   "round": 2,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.07555198800400831,
+   "total": 1.5201840630033985
+  },
+  {
+   "round": 2,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.0640260210057022,
+   "total": 1.4876886069978354
+  },
+  {
+   "round": 2,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07576136200805195,
+   "total": 1.5111452150013065
+  },
+  {
+   "round": 2,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.07305814299616031,
+   "total": 1.4851217830000678
+  },
+  {
+   "round": 2,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07602578499063384,
+   "total": 1.4675967509974726
+  },
+  {
+   "round": 2,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07574711200140882,
+   "total": 1.4920292320020963
+  },
+  {
+   "round": 2,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.07597744799568318,
+   "total": 1.4693238000036217
+  },
+  {
+   "round": 3,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.07596190499316435,
+   "total": 1.4656907749886159
+  },
+  {
+   "round": 3,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07587719800358173,
+   "total": 1.465612071013311
+  },
+  {
+   "round": 3,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07598694899934344,
+   "total": 1.4730329109879676
+  },
+  {
+   "round": 3,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.07315827599086333,
+   "total": 1.487543518000166
+  },
+  {
+   "round": 3,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07600471399200615,
+   "total": 1.4664266899926588
+  },
+  {
+   "round": 3,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.06405496801016852,
+   "total": 1.4561236260051373
+  },
+  {
+   "round": 3,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.07588805198611226,
+   "total": 1.499086771000293
+  },
+  {
+   "round": 3,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04885646200273186,
+   "total": 1.4723052579938667
+  },
+  {
+   "round": 3,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07604554599674884,
+   "total": 1.464591333991848
+  },
+  {
+   "round": 3,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.03982920199632645,
+   "total": 1.429181557992706
+  },
+  {
+   "round": 3,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07600602399907075,
+   "total": 1.4668154339888133
+  },
+  {
+   "round": 3,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03427745000226423,
+   "total": 1.4243966580106644
+  },
+  {
+   "round": 3,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.0759315220057033,
+   "total": 1.4691885030042613
+  },
+  {
+   "round": 3,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.023744981008348987,
+   "total": 1.409702515011304
+  },
+  {
+   "round": 3,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.0756142570025986,
+   "total": 1.4741633020021254
+  },
+  {
+   "round": 3,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.013082810997730121,
+   "total": 1.3867406810022658
+  },
+  {
+   "round": 4,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.013142299998435192,
+   "total": 1.3846613700006856
+  },
+  {
+   "round": 4,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.076113859002362,
+   "total": 1.4767549980024341
+  },
+  {
+   "round": 4,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.02364449501328636,
+   "total": 1.4167324130103225
+  },
+  {
+   "round": 4,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.07590384900686331,
+   "total": 1.487486454003374
+  },
+  {
+   "round": 4,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03439692199754063,
+   "total": 1.445789731995319
+  },
+  {
+   "round": 4,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07589637298951857,
+   "total": 1.488268742992659
+  },
+  {
+   "round": 4,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.040483044998836704,
+   "total": 1.439237865008181
+  },
+  {
+   "round": 4,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07593270200595725,
+   "total": 1.4913550750061404
+  },
+  {
+   "round": 4,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04851787899679039,
+   "total": 1.457935391998035
+  },
+  {
+   "round": 4,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.07606405799742788,
+   "total": 1.4821274050045758
+  },
+  {
+   "round": 4,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.06409849600458983,
+   "total": 1.461100256012287
+  },
+  {
+   "round": 4,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07571540599747095,
+   "total": 1.4971564209990902
+  },
+  {
+   "round": 4,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.0729397099930793,
+   "total": 1.4880284919927362
+  },
+  {
+   "round": 4,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07609260300523601,
+   "total": 1.4736634850123664
+  },
+  {
+   "round": 4,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07593892300792504,
+   "total": 1.4843153850088129
+  },
+  {
+   "round": 4,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.0757258169905981,
+   "total": 1.4838625129923457
+  },
+  {
+   "round": 5,
+   "load": 8,
+   "mode": "fixed",
+   "first": 0.07637944699672516,
+   "total": 1.4744593739887932
+  },
+  {
+   "round": 5,
+   "load": 8,
+   "mode": "flexible",
+   "first": 0.07623148598941043,
+   "total": 1.491545431999839
+  },
+  {
+   "round": 5,
+   "load": 7,
+   "mode": "fixed",
+   "first": 0.07607171199924778,
+   "total": 1.6190591449994827
+  },
+  {
+   "round": 5,
+   "load": 7,
+   "mode": "flexible",
+   "first": 0.07359656499465927,
+   "total": 1.5272778950020438
+  },
+  {
+   "round": 5,
+   "load": 6,
+   "mode": "fixed",
+   "first": 0.07643019300303422,
+   "total": 1.4968488790036645
+  },
+  {
+   "round": 5,
+   "load": 6,
+   "mode": "flexible",
+   "first": 0.06455487798666582,
+   "total": 1.513810565986205
+  },
+  {
+   "round": 5,
+   "load": 5,
+   "mode": "fixed",
+   "first": 0.07630280499870423,
+   "total": 1.558772569987923
+  },
+  {
+   "round": 5,
+   "load": 5,
+   "mode": "flexible",
+   "first": 0.04893948799872305,
+   "total": 1.5006211970030563
+  },
+  {
+   "round": 5,
+   "load": 4,
+   "mode": "fixed",
+   "first": 0.07639846799429506,
+   "total": 1.5110318919905694
+  },
+  {
+   "round": 5,
+   "load": 4,
+   "mode": "flexible",
+   "first": 0.04049071100598667,
+   "total": 1.5902983039995888
+  },
+  {
+   "round": 5,
+   "load": 3,
+   "mode": "fixed",
+   "first": 0.07672169200668577,
+   "total": 1.5918324060039595
+  },
+  {
+   "round": 5,
+   "load": 3,
+   "mode": "flexible",
+   "first": 0.03433602400764357,
+   "total": 1.4940680470026564
+  },
+  {
+   "round": 5,
+   "load": 2,
+   "mode": "fixed",
+   "first": 0.07629283799906261,
+   "total": 1.5231776669970714
+  },
+  {
+   "round": 5,
+   "load": 2,
+   "mode": "flexible",
+   "first": 0.023995313997147605,
+   "total": 1.47417755999777
+  },
+  {
+   "round": 5,
+   "load": 1,
+   "mode": "fixed",
+   "first": 0.07639789099630434,
+   "total": 1.4967022100026952
+  },
+  {
+   "round": 5,
+   "load": 1,
+   "mode": "flexible",
+   "first": 0.013413767999736592,
+   "total": 1.604611297007068
+  }
+ ]
+}
