@@ -128,8 +128,12 @@ def busy_replies(engine, prompts, sizes, new_tokens, seed=0, progress=None, requ
     return replies, logs
 
 
-def send(engine, prompts, message: bytes, sizes, new_tokens, progress=None, request_cls=LiveRequest) -> Dict:
-    """Hide the message. ``sizes[0]`` is the usual size."""
+def send(engine, prompts, message: bytes, sizes, new_tokens, progress=None, request_cls=LiveRequest,
+         stop_when_sent=False) -> Dict:
+    """Hide the message. ``sizes[0]`` is the usual size.
+
+    ``stop_when_sent`` leaves out the prompts after the reply that carries the last bit.
+    """
     want = codec.message_to_bits(message)
     placed, traces = 0, []
 
@@ -153,6 +157,8 @@ def send(engine, prompts, message: bytes, sizes, new_tokens, progress=None, requ
         logs.append(log)
         if progress:
             progress("hiding", len(replies), len(prompts))
+        if stop_when_sent and placed == len(want):
+            break
     return {"replies": replies, "logs": logs, "traces": traces,
             "bits_sent": placed, "all_bits_fit": placed == len(want)}
 

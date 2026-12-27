@@ -78,12 +78,12 @@ SYSTEM = (
 )
 
 
-def make_prompts(tokenizer, length: int) -> List[List[int]]:
-    """100 fresh chat prompts of exactly ``length`` tokens, built like the pilot's."""
+def make_prompts(tokenizer, length: int, tasks=TASKS, topics=TOPICS) -> List[List[int]]:
+    """One chat prompt of exactly ``length`` tokens per task and topic, built like the pilot's."""
     start, system = tokenizer("<|im_start|>system\n")["input_ids"], tokenizer(SYSTEM)["input_ids"]
     prompts = []
-    for task in TASKS:
-        for topic in TOPICS:
+    for task in tasks:
+        for topic in topics:
             tail = f"<|im_end|>\n<|im_start|>user\n{task.format(topic)}<|im_end|>\n<|im_start|>assistant\n"
             end = tokenizer(tail)["input_ids"]
             room = length - len(start) - len(end)
