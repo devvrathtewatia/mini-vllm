@@ -43,4 +43,14 @@ Even if the verifier works, a server could still leak information through how lo
 
 ## Later notes
 
-Nothing above this line changes after the run. Later thoughts go here, with a date.
+**27 December 2026**
+
+Number 3 was wrong. I predicted a 25% to 35% speed loss with 1 real request and 12% to 22% with 4. The measured losses were 6.1% and 3.2%. With 8 requests it was -0.8%, which is inside my 3% range for noise. My 11 ms for size 1 was about right. The mistake was using the pilot's 16 ms at size 16 as a stand-in for size 8. A size 8 step really took about 11.6 ms, so running the extra rows cost much less than I assumed. I should have measured size 8 directly.
+
+That is only the total speed. The wait for the first token grew much more with 1 request, from 13 ms to 76 ms.
+
+This also weakens number 4. The timing leak needs a clear gap between size 1 and size 8 steps, and here the gap is only about 0.6 ms. It could still be possible, but it would be harder to read than I assumed. I have not tested it.
+
+I also ran the verifier again in fresh processes on the saved replies. It gave 0 flags for the honest server and 16 for the cheater, the same as the main run.
+
+These results are from one small model on one GPU, and the cost of the verifier re-running every reply is not included.

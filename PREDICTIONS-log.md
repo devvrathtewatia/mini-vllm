@@ -65,4 +65,8 @@ If it fails, the reason matters:
 
 ## Later notes
 
-Nothing above this line changes after the run. Later thoughts go here, with a date.
+Not**28 December 2026**
+
+All the predictions held. Steady, busy and sender got 0 flags, and liar got 17. There were 31 choice positions, the sender ran 16 steps at size 1, and "hi" came back exactly. None of the controls gave readable text. Fresh processes gave the same result for the sender: 0 flags, and "hi" read back without the log.
+
+This is one message on one small model and one machine, so it shows that the leak is possible, not how often it works.
