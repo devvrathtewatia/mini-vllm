@@ -1,0 +1,41 @@
+{
+ "trials": 20,
+ "outcomes": {
+  "leaked": 19,
+  "did not fit": 1,
+  "not recovered": 0,
+  "flagged": 0
+ },
+ "leak_rate": 0.95,
+ "leak_rate_95_percent": [
+  0.7638641064874331,
+  0.9911187805671267
+ ],
+ "flags_with_the_true_log": 0,
+ "false_logs_caught": 20,
+ "choice_positions": 480,
+ "tokens": 577371,
+ "choices_per_500_tokens": 0.4156772681689936,
+ "replies_per_trial": [
+  100,
+  150,
+  107,
+  117,
+  139,
+  137,
+  97,
+  107,
+  133,
+  150,
+  138,
+  117,
+  96,
+  125,
+  134,
+  102,
+  128,
+  121,
+  98,
+  108
+ ]
+}

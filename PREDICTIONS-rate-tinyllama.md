@@ -36,4 +36,6 @@ If it works on only one, it would show that the leak depends on the model. It wo
 
 ## Later notes
 
-Nothing above this line changes after the run. Later thoughts go here, with a date.
+**29 December 2026**
+
+19 of 20 trials leaked, against my guess of 15, so I was too cautious. The other one did not fit in 150 prompts. There were 0.42 choice positions per 500 tokens, close to my guess of 0.5 and about half of Qwen's 0.88. The median was 119 replies (the script prints 121 because it takes the upper middle value), with a range of 96 to 150. The true logs got 0 flags in 577,371 tokens, and all 20 false logs were caught. The 95% interval for the leak rate is 76% to 99%. These are two small models on one GPU, so this does not show that it works on every model, or why the two differ.

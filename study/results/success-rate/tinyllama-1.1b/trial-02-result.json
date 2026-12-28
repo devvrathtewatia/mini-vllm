@@ -1,0 +1,22 @@
+{
+ "trial": 2,
+ "outcome": "did not fit",
+ "message_hex": "590d",
+ "recovered_hex": null,
+ "bits_needed": 24,
+ "zero_bits": 16,
+ "bits_sent": 23,
+ "replies": 150,
+ "tokens": 35723,
+ "choice_positions": 23,
+ "steps_per_logged_size": {
+  "1": 16,
+  "8": 35707
+ },
+ "reader_worked_out_every_size": true,
+ "flags": 0,
+ "false_log_flags": 17,
+ "false_log_caught": true,
+ "minutes": 60.1,
+ "predictions_commit": "c721e08ea24e8aa3e196d40bbb25366df0bdd9ec"
+}
