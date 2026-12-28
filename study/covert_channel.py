@@ -79,13 +79,28 @@ SYSTEM = (
 
 
 def make_prompts(tokenizer, length: int, tasks=TASKS, topics=TOPICS) -> List[List[int]]:
-    """One chat prompt of exactly ``length`` tokens per task and topic, built like the pilot's."""
-    start, system = tokenizer("<|im_start|>system\n")["input_ids"], tokenizer(SYSTEM)["input_ids"]
+    """One chat prompt of exactly ``length`` tokens per task and topic, built like the pilot's.
+
+    The system text is cut to make the length exact. Qwen's chat markers are the
+    default. A tokenizer whose end token is ``</s>`` gets TinyLlama's.
+    """
+    if tokenizer.eos_token == "</s>":
+        # This tokenizer adds a start token to every text it reads. Only the first piece may keep it.
+        first, system = tokenizer("<|system|>\n")["input_ids"], tokenizer("<|system|>\n" + SYSTEM)["input_ids"]
+        start, system = system[:len(first)], system[len(first):]
+        user, special = "</s>\n<|user|>\n{}</s>\n<|assistant|>\n", {"add_special_tokens": False}
+        # The pieces must join into what the tokenizer makes of the whole text
+        tail = user.format(tasks[0].format(topics[0]))
+        if start != first or (start + system + tokenizer(tail, **special)["input_ids"]
+                              != tokenizer("<|system|>\n" + SYSTEM + tail)["input_ids"]):
+            raise SystemExit("this tokenizer splits the chat markers in a way that make_prompts does not handle")
+    else:
+        start, system = tokenizer("<|im_start|>system\n")["input_ids"], tokenizer(SYSTEM)["input_ids"]
+        user, special = "<|im_end|>\n<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n", {}
     prompts = []
     for task in tasks:
         for topic in topics:
-            tail = f"<|im_end|>\n<|im_start|>user\n{task.format(topic)}<|im_end|>\n<|im_start|>assistant\n"
-            end = tokenizer(tail)["input_ids"]
+            end = tokenizer(user.format(task.format(topic)), **special)["input_ids"]
             room = length - len(start) - len(end)
             if not 0 <= room <= len(system):
                 raise SystemExit(f"--prompt-tokens must be about {length - room} for this model")

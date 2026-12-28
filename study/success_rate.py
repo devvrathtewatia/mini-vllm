@@ -29,6 +29,8 @@ and it carries on with the next trial.
 Usage:
   python -m study.success_rate --time      # run time and memory only, no results
   python -m study.success_rate --out study/results/success-rate/qwen-0.5b
+
+MODEL_NAME picks the model. TinyLlama-1.1B-Chat has its own predictions file.
 """
 import argparse
 import json
@@ -40,13 +42,14 @@ from typing import Dict, List, Tuple
 
 import torch
 
-from benchmark.common import environment, save
+from benchmark.common import MODEL_NAME, environment, save
 from server.model import InferenceEngine
 from study import channel_codec as codec
 from study import covert_channel as channel
 from study import truthful_log as study
 
 PREDICTIONS = "PREDICTIONS-rate.md"
+TINYLLAMA_PREDICTIONS = "PREDICTIONS-rate-tinyllama.md"
 OUTCOMES = ("leaked", "did not fit", "not recovered", "flagged")
 SAME_SETUP = ("gpu", "torch", "transformers", "model", "model_revision", "precision")
 TOKENS_PER_CHOICE = 16519 / 31  # the "hi" run, used only to estimate the run time
@@ -108,6 +111,11 @@ def all_prompts(tokenizer, length: int, seed: int) -> List[List[int]]:
     prompts = channel.make_prompts(tokenizer, length, TASKS, TOPICS)
     random.Random(seed).shuffle(prompts)
     return prompts
+
+
+def predictions_file(model_name: str) -> str:
+    """Each model has its own predictions, so one file cannot unlock the other's run."""
+    return TINYLLAMA_PREDICTIONS if "tinyllama" in Path(model_name).name.lower() else PREDICTIONS
 
 
 def random_message(seed: int, number: int, size: int) -> bytes:
@@ -282,12 +290,13 @@ def main():
         parser.error(f"there are only {len(TASKS) * len(TOPICS)} prompts, and no two trials may share one")
 
     study.check_rules_are_written(parser)
-    commit = channel.predictions_commit(PREDICTIONS)
+    predictions = predictions_file(MODEL_NAME)
+    commit = channel.predictions_commit(predictions)
     if not args.time:
         if args.out is None:
             parser.error("--out is needed, one folder per model")
         if commit is None:
-            parser.error(f"write your predictions in {PREDICTIONS}, commit and push them, then run this again")
+            parser.error(f"write your predictions in {predictions}, commit and push them, then run this again")
 
     engine = InferenceEngine()
     check_on_gpu(engine)
