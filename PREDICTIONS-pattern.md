@@ -112,4 +112,6 @@ changes for a pattern, and it needs work before the result counts.
 
 ## Later notes
 
-(leave empty until after the run)
+**29 December 2026**
+
+All my predictions held. The naive sender was caught (p = 2e-46), and the busy server was clear (p = 1.0). The blend was not caught (p = 0.72): it used size 1 at 18 of 33 choice positions (55%) and 8,277 of 16,586 agree positions (50%). Its message came back exactly, and the wrong seed gave nothing readable. The blend ran size 1 on 8,295 steps, against 16 for the naive sender. This is one message on one small model, and a gap under about 30 points could have been missed. The busy server is a random coin, not real traffic.
