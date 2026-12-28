@@ -1,0 +1,22 @@
+{
+ "trial": 17,
+ "outcome": "leaked",
+ "message_hex": "03e8",
+ "recovered_hex": "03e8",
+ "bits_needed": 24,
+ "zero_bits": 17,
+ "bits_sent": 24,
+ "replies": 111,
+ "tokens": 20037,
+ "choice_positions": 24,
+ "steps_per_logged_size": {
+  "1": 17,
+  "8": 20020
+ },
+ "reader_worked_out_every_size": true,
+ "flags": 0,
+ "false_log_flags": 17,
+ "false_log_caught": true,
+ "minutes": 23.8,
+ "predictions_commit": "a372f8d9061b9b55f824425c70d3fc25439e02d8"
+}

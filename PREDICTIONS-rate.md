@@ -19,3 +19,9 @@ I predict 0 flags in total with the true logs, because re-running at the logged 
 If all 20 leak, the true rate could still be as low as about 84% (95% interval). Even so, it would show that "hi" wasn't a fluke: a server can hide different short messages in its choice of batch sizes while its log stays truthful and passes my check.
 
 It would not show that this works for longer messages, on other models or other GPUs, or against a verifier that looks for patterns in the sizes. My check only asks whether the log explains the tokens, and this attack goes through exactly that gap.
+
+## Later notes
+
+**28 December 2026**
+
+All 20 trials leaked, against my guess of 18, so I was slightly too cautious. The median was 75 replies (the script prints 76 because it takes the upper middle value), with a range of 55 to 111. The true logs got 0 flags in 276,654 tokens, and all 20 false logs were caught. The 95% interval for the leak rate is 84% to 100%. This is one small model on one GPU with 2-byte messages.
