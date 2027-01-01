@@ -31,3 +31,10 @@ If I'm wrong on the low side: fewer differences show up than I think. Even one f
 If I'm wrong on the high side: the blend is still caught, but my picture of how the cache difference adds up is wrong.
 
 ## Later notes
+1 January 2027
+
+Both predictions stayed inside my limits. The honest server got 0 flags in 16,472 tokens. The blending sender got 39 flags in 16,619 tokens, spread over 31 of its 100 replies, so it is caught. I had guessed about 25, with limits of 15 and 45, so my guess was low.
+
+What I underestimated was the cache difference. Even if all 18 of the size-1 choice positions were flagged, at least 21 of the 39 flags came from somewhere else. The blend had only 33 choice positions in all, so at least 6 flags are at steps where sizes 1 and 8 agreed in the sender's own cache.
+
+With its true log the same sender got 0 flags. Promising one size catches it, and logging the size does not. The flags show a broken promise, not a hidden message. This is one message on one small model and one GPU.
