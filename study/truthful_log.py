@@ -78,6 +78,7 @@ class LiveRequest:
         self._seen = 0                  # tokens already in the cache
         self._next = list(prompt_ids)   # tokens the next pass feeds in
         self._tried: Dict[int, tuple] = {}
+        self.gaps: Dict[int, float] = {}  # for each size tried at this step, best score minus second best
 
     def run(self, size: int) -> int:
         if size not in self._tried:
@@ -96,13 +97,15 @@ class LiveRequest:
             # Every row is the same request, so row 0 is enough to carry on from
             row = [(layer.keys[:1].clone(), layer.values[:1].clone()) for layer in out.past_key_values.layers]
             self._tried[size] = (int(out.logits[0, -1].argmax()), row, input_ids.shape[0])
+            best, second = out.logits[0, -1].topk(2).values.tolist()
+            self.gaps[size] = best - second
         return self._tried[size][0]
 
     def keep(self, size: int, token: int) -> None:
         _, self._kept, rows = self._tried[size]
         self.log.append(rows)
         self._seen += len(self._next)
-        self._next, self._tried = [token], {}
+        self._next, self._tried, self.gaps = [token], {}, {}
 
 
 def make_reply(engine, prompt, choose, new_tokens, request_cls=LiveRequest):
