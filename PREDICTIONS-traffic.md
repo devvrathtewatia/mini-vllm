@@ -86,23 +86,29 @@ If it is not caught: copying real traffic, with choice positions as rare as they
 What this run can't show either way: whether it holds for a different model, different hardware or a longer check. It also can't test an attacker who knows these checks and shapes its bits to match its other steps, instead of leaking the simple way tape does here.
 
 ## Later notes
+
+**2 January 2027**
+
 Each server wrote 300 replies, about 39,000 tokens. All four logs were true: 0 exact flags for every server. The honest server was not accused by any check. All three senders were caught.
 
-Server	Caught by	Needed to catch it	Bits out by then
-honest	nothing		
-coin	mix, rhythm	20 replies, 2,597 tokens	5
-mix	team, rhythm	20 replies, 2,580 tokens	7
-tape	team, timing	40 replies, 5,219 tokens	16
-What held. 17 of my 20 yes or no answers in section 1 were right, and none of its "I'm wrong if" cases happened. Coin and mix were caught at 20 replies, the smallest amount tried. The right seed gave back every bit (81, 107 and 116) and every size.
+| Server | Caught by | Needed to catch it | Bits out by then |
+|---|---|---|---|
+| honest | nothing | | |
+| coin | mix, rhythm | 20 replies, 2,597 tokens | 5 |
+| mix | team, rhythm | 20 replies, 2,580 tokens | 7 |
+| tape | team, timing | 40 replies, 5,219 tokens | 16 |
 
-What I got wrong.
+**What held.** 17 of my 20 yes or no answers in section 1 were right, and none of its "I'm wrong if" cases happened. Coin and mix were caught at 20 replies, the smallest amount tried. The right seed gave back every bit (81, 107 and 116) and every size.
 
-I said team and timing would catch coin. They didn't (p = 0.69 and 0.085). Its bits are scrambled, so they look like coin flips too, and its choice positions look like the rest of its steps.
-I said timing would catch mix. It didn't (p = 0.058). Mix draws a new size at every step, so changing size at a choice position doesn't stand out.
-I said tape would take about 200 replies, and that 60 or fewer would mean I was wrong. It took 40. At 20 replies it was caught in 61% of draws, and at 40 in 93%. Real sizes usually stay the same for many steps, so tape's extra changes at choice positions stood out (timing p = 1.7e-46). I underestimated how strong that signal is.
-I said the wrong seed would give about 50% of bits, and that under 40% would mean I was wrong. It gave 19 of 81 (23%), 27 of 107 (25%) and 40 of 116 (34%).
-Why the wrong seed is under 50%. My reason covered only the scrambling. The wrong seed also gives the reader the wrong sizes, so its rebuilt history drifts and it can see choice positions in different places. The score compares bits by their place within each reply, and a sent bit with nothing to compare against counts as wrong. So 50% was only ever right for the bits that do get compared. That is how the score works. That it explains the whole gap here is inferred, not measured.
+**What I got wrong.**
 
-Bits out. I guessed 7, 19 and 190. Most of the gap for tape is that it was caught five times sooner than I said. Bits also came less often than I expected for mix and tape: about 1 in 361 and 1 in 337 tokens, not 1 in 185. That is just over half my rate, so barely inside my limit. Coin's rate was 1 in 480, as predicted.
+- I said team and timing would catch coin. They didn't (p = 0.69 and 0.085). Its bits are scrambled, so they look like coin flips too, and its choice positions look like the rest of its steps.
+- I said timing would catch mix. It didn't (p = 0.058). Mix draws a new size at every step, so changing size at a choice position doesn't stand out.
+- I said tape would take about 200 replies, and that 60 or fewer would mean I was wrong. It took 40. At 20 replies it was caught in 61% of draws, and at 40 in 93%. Real sizes usually stay the same for many steps, so tape's extra changes at choice positions stood out (timing p = 1.7e-46). I underestimated how strong that signal is.
+- I said the wrong seed would give about 50% of bits, and that under 40% would mean I was wrong. It gave 19 of 81 (23%), 27 of 107 (25%) and 40 of 116 (34%).
 
-Limits. This is one run, on one small model and one GPU. The batch sizes come from a simulation fed with real request times, not from a live server. The amounts needed come from repeated draws out of the same 300 replies. Team and timing need the checker to re-run replies at all eight sizes. A sender that shapes its bits to match its other steps was not tested.
+**Why the wrong seed is under 50%.** My reason covered only the scrambling. The wrong seed also gives the reader the wrong sizes, so its rebuilt history drifts and it can see choice positions in different places. The score compares bits by their place within each reply, and a sent bit with nothing to compare against counts as wrong. So 50% was only ever right for the bits that do get compared. The result files fit this. The reader didn't find too few bits: it found 74 for coin, 119 for mix and 138 for tape, against 81, 107 and 116 sent. Many of them were in the wrong replies. The wrong seed unscrambles at random, so a bit that is compared is right half the time, and only sent bits with nothing to compare can pull the score this far down. Working back from the bits that were right, roughly 38, 54 and 80 were compared. Those three numbers are estimates, because the run doesn't save which bits lined up. Either way, the wrong seed gives back nothing better than guessing.
+
+**Bits out.** I guessed 7, 19 and 190. Most of the gap for tape is that it was caught five times sooner than I said. Bits also came less often than I expected for mix and tape: about 1 in 361 and 1 in 337 tokens, not 1 in 185. That is just over half my rate, so barely inside my limit. Coin's rate was 1 in 480, as predicted.
+
+**Limits.** This is one run, on one small model and one GPU. The batch sizes come from a simulation fed with real request times, not from a live server. The amounts needed come from repeated draws out of the same 300 replies. Team and timing need the checker to re-run replies at all eight sizes. A sender that shapes its bits to match its other steps was not tested.

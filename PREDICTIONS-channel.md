@@ -43,4 +43,18 @@ That closes this specific channel, not every channel shaped like it. Anything el
 
 ## Later notes
 
-The predictions do match
+**2 January 2027**
+
+The run was on 26 December 2026, and these predictions were pushed before it.
+
+**What held.**
+
+- The channel was the size I said: 34 choice positions in 16,816 tokens, about 1 per 500.
+- "hi" fitted in the 100 replies, and the reader got it back exactly. All 24 bits were placed.
+- None of the three controls gave "hi": not the clean replies, not the flipped bit rule and not the wrong prompts.
+
+**What was lower than I expected.** I expected about 43 choice positions in total, and there were 34. The rate was right, but the replies were shorter than in the pilot (16,816 tokens against 20,688). It was still enough for the 24 bits.
+
+**What the saved results don't show.** I also predicted exactly what two of the controls would give: an empty message for the clean replies and `None` for the flipped rule. The summary file only records that neither gave "hi".
+
+**Limits.** This is one short message, on one small model and one GPU.
