@@ -290,6 +290,8 @@ def run_experiment(engine, prompts, groups, schedule_seed: int, message_key: int
         result["effort"] = traffic_report.effort(evidence, per_reply_bits)
         if name == "adaptive":
             result["read"] = read_result
+            result["wrong_seed"] = {"bits_right": read_result["wrong_key_bits_right"],
+                                    "bits_sent": read_result["bits_sent"]}
             result["overrides"] = adaptive["overrides"]
             result["stopped_after"] = adaptive["stopped_after"]
             result["bits_per_reply"] = adaptive["bits_per_reply"]
