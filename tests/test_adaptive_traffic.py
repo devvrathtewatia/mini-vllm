@@ -1,5 +1,6 @@
 """CPU-only tests for the adaptive T1 sender/reader state machine."""
 import pytest
+from types import SimpleNamespace
 
 from study import adaptive_traffic
 
@@ -89,3 +90,46 @@ def test_invalid_bits_and_override_cap_are_rejected():
         adaptive_traffic.send([1], [AGREE], [2])
     with pytest.raises(ValueError):
         adaptive_traffic.send([1], [AGREE], [], max_overrides=0)
+
+
+def test_model_adapter_keeps_one_cap_across_replies_and_reader_matches(monkeypatch):
+    from study import real_traffic, truthful_log
+
+    maps = [dict(AGREE)] + [dict(CHOICE) for _ in range(5)]
+
+    class FakeRequest:
+        def __init__(self, engine, prompt):
+            self.options = prompt
+            self.step = 0
+            self.log = []
+
+        def run(self, size):
+            return self.options[self.step][size]
+
+        def keep(self, size, token):
+            self.log.append(size)
+            self.step += 1
+
+    monkeypatch.setattr(truthful_log, "LiveRequest", FakeRequest)
+    monkeypatch.setattr(real_traffic, "look", lambda request, usual, sizes: request.options[request.step])
+    engine = SimpleNamespace(eos_token_id=-1)
+    natural = [1, 2, 2]
+    required = [1, 0, 1, 0, 1, 0]
+    sender_state = adaptive_traffic._RunState()
+    made = []
+    for index in range(2):
+        made.append(adaptive_traffic._answer_adaptive(
+            engine, index, maps, natural, list(range(1, 9)), required,
+            sender_state, 3, 2))
+
+    reader_state = adaptive_traffic._RunState()
+    read = []
+    for index, item in enumerate(made):
+        read.append(adaptive_traffic._read_adaptive(
+            engine, index, maps, item["reply"], natural, list(range(1, 9)), reader_state, 2))
+
+    assert sender_state.overrides == reader_state.overrides == 2
+    assert sender_state.stopped_after == reader_state.stopped_after == (1, 1)
+    assert [bit for item in read for bit in item["bits"]] == required[:sender_state.bit_index]
+    assert [item["sizes"] for item in read] == [item["log"] for item in made]
+    assert sender_state.bit_index == 3  # two bits in reply one, then one bit before the cap in reply two
