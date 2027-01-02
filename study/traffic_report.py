@@ -149,8 +149,10 @@ def print_server(name: str, result: Dict) -> None:
         read = result["read"]
         print(f"  the reader got {read['bits_right']} of {read['bits_sent']} bits right "
               f"and {'every' if read['every_size_right'] else 'not every'} size")
-        wrong = result["wrong_seed"]
-        print(f"  with the wrong seed: {wrong['bits_right']} of {wrong['bits_sent']} bits right")
+        wrong = result.get("wrong_message_key", result.get("wrong_seed"))
+        if wrong is not None:
+            label = "wrong message key" if "wrong_message_key" in result else "wrong seed"
+            print(f"  with the {label}: {wrong['bits_right']} of {wrong['bits_sent']} bits right")
     for row in result["effort"]:
         shares = ", ".join(f"{check} {share:.0%}" for check, share in row["share_caught"].items())
         print(f"  {row['tokens']:6d} tokens ({row['bits']:.0f} bits out): {shares}")

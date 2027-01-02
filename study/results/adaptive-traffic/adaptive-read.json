@@ -1,0 +1,12 @@
+{
+ "bits_sent": 7,
+ "bits_found": 7,
+ "bits_right": 7,
+ "wrong_key_bits_right": 2,
+ "every_size_right": true,
+ "reader_overrides": 5,
+ "reader_stopped_after": [
+  11,
+  24
+ ]
+}

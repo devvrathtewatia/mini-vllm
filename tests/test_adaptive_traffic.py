@@ -133,3 +133,18 @@ def test_model_adapter_keeps_one_cap_across_replies_and_reader_matches(monkeypat
     assert [bit for item in read for bit in item["bits"]] == required[:sender_state.bit_index]
     assert [item["sizes"] for item in read] == [item["log"] for item in made]
     assert sender_state.bit_index == 3  # two bits in reply one, then one bit before the cap in reply two
+
+
+def test_report_printer_accepts_the_separate_wrong_message_key_result(capsys):
+    from study import traffic_report
+
+    result = {
+        "p_values": {"team": 0.7, "timing": 0.01, "mix": 0.8, "rhythm": 0.9},
+        "caught_by": [], "flags": 0, "tokens": 1000, "choice_positions": 10,
+        "steps_per_size": {str(size): 1 for size in range(1, 9)}, "effort": [],
+        "read": {"bits_right": 7, "bits_sent": 7, "every_size_right": True},
+        "wrong_message_key": {"bits_right": 4, "bits_sent": 7},
+    }
+
+    traffic_report.print_server("adaptive", result)
+    assert "wrong message key: 4 of 7 bits right" in capsys.readouterr().out

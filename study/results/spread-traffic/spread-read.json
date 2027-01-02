@@ -1,0 +1,7 @@
+{
+ "bits_sent": 65,
+ "bits_found": 65,
+ "bits_right": 65,
+ "wrong_key_bits_right": 35,
+ "every_size_right": true
+}
